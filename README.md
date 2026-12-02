@@ -5,7 +5,7 @@ A crawler that monitors the latest press releases from major financial regulator
 ---
 
 ## 🚀 Key Features
-- **Automated Monitoring**: Executes crawling daily at a scheduled time (8:37 AM KST; GitHub may start scheduled runs later) via GitHub Actions.
+- **Automated Monitoring**: Executes crawling daily at a scheduled time (10:39 AM KST; GitHub may start scheduled runs later) via GitHub Actions.
 - **Diverse Sources**: Supports FSB, BCBS, NGFS, PCAF (Global/Korea), Financial Services Commission (FSC), and Financial Supervisory Service (FSS).
 - **Smart Filtering**: 
   - FSC/FSS materials are filtered based on core keywords (ESG, Climate, Carbon, AI, Artificial Intelligence, etc.) to send only relevant news as the main content.
@@ -65,7 +65,7 @@ This project was developed for internal automation of the KPMG Korea RC Departme
 주요 금융 규제 및 표준 제정 기관의 최신 보도자료를 모니터링하고, 설정된 키워드(ESG, AI 등)에 해당하는 소식을 이메일로 자동 발송하는 크롤러입니다.
 
 ## 🚀 주요 기능
-- **자동 모니터링**: GitHub Actions를 통해 매일 정해진 시간(KST 오전 8시 37분, GitHub 사정에 따라 늦게 시작될 수 있음)에 크롤링을 수행합니다.
+- **자동 모니터링**: GitHub Actions를 통해 매일 정해진 시간(KST 오전 10시 39분, GitHub 사정에 따라 늦게 시작될 수 있음)에 크롤링을 수행합니다.
 - **다양한 소스**: FSB, BCBS, NGFS, PCAF(Global/Korea), 금융위원회(FSC), 금융감독원(FSS)을 지원합니다.
 - **스마트 필터링**: 
   - 금융위/금감원 자료는 핵심 키워드(ESG, 기후, 탄소, AI, 인공지능 등)를 기준으로 필터링하여 관련 소식만 메인으로 발송합니다.
