@@ -2,7 +2,7 @@ name: Daily News Release Crawler
 
 on: # 정기 실행에서만 메일 발송 (push·수동 실행 트리거 없음)
   schedule:
-    - cron: '0 0 * * *' # 매일 자정(UTC)에 실행 (한국 시간 오전 9시)
+    - cron: '37 23 * * *' # 매일 23:37(UTC)에 실행 (한국 시간 오전 8시 37분). 정각은 실행이 몰려 크게 지연되므로 피함
 
 permissions:
   contents: write 
