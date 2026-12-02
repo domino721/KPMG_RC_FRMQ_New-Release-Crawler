@@ -129,8 +129,10 @@ class EmailNotifier(ConsoleNotifier):
         num_new_items = len(new_items)
         num_filtered_out_items = len(filtered_out_items)
 
-        if not new_items:
+        if not new_items and not filtered_out_items:
             subject = "[알림] 오늘자, 새로운 ESG 및 AI 관련 소식이 없습니다."
+        elif not new_items:
+            subject = f"[알림] 금융위원회 / 금융감독원 참고자료 {num_filtered_out_items} 건 (새로운 ESG 및 AI 관련 소식 없음)"
         else:
             subject_parts = []
             if num_new_items > 0:
