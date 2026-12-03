@@ -1,14 +1,52 @@
 name: Daily News Release Crawler
 
-on: # 정기 실행에서만 메일 발송 (push·수동 실행 트리거 없음)
+on: # 메일은 하루 1통만 발송
+  workflow_dispatch: # 매일 10:39(KST)에 외부 스케줄러(cron-job.org)가 GitHub API로 호출
   schedule:
-    - cron: '39 1 * * *' # 매일 01:39(UTC)에 실행 (한국 시간 오전 10시 39분). 정각은 실행이 몰려 크게 지연되므로 피함
+    - cron: '39 1 * * *' # 예비용(한국 시간 오전 10시 39분). GitHub 정기 실행은 수 시간~하루씩 늦게 시작되므로, 26시간 넘게 메일이 없을 때만 발송
+
+concurrency:
+  group: daily-crawler # 실행이 겹치면 차례로 처리해서, 뒤 실행이 앞 실행의 발송 여부를 보고 판단
 
 permissions:
-  contents: write 
+  contents: write
+  actions: read
 
 jobs:
+  guard:
+    runs-on: ubuntu-latest
+    outputs:
+      send: ${{ steps.check.outputs.send }}
+    steps:
+    - name: Check when the last mail went out
+      id: check
+      env:
+        GH_TOKEN: ${{ github.token }}
+      run: |
+        # 건너뛴 실행도 success로 끝나므로, build 작업이 성공한 가장 최근 실행을 마지막 발송으로 봄
+        ids=$(gh run list -R "$GITHUB_REPOSITORY" --workflow daily_crawler.yml --status success --limit 20 --json databaseId -q '.[].databaseId')
+        last=""
+        for id in $ids; do
+          if [ "$id" = "$GITHUB_RUN_ID" ]; then continue; fi
+          last=$(gh run view "$id" -R "$GITHUB_REPOSITORY" --json jobs \
+            -q '.jobs[] | select(.name == "build" and .conclusion == "success") | (.completedAt | fromdate) as $t | "\($t + 32400 | strftime("%Y-%m-%d")) \(now - $t | floor)"')
+          if [ -n "$last" ]; then break; fi
+        done
+        send=true
+        if [ -n "$last" ]; then
+          read -r last_day age <<< "$last"
+          echo "Last mail: $last_day (KST), $((age / 3600)) h ago"
+          if [ "$GITHUB_EVENT_NAME" = "schedule" ]; then
+            if [ "$age" -lt $((26 * 3600)) ]; then send=false; fi
+          elif [ "$last_day" = "$(TZ=Asia/Seoul date +%F)" ]; then
+            send=false
+          fi
+        fi
+        echo "send=$send" | tee -a "$GITHUB_OUTPUT"
+
   build:
+    needs: guard
+    if: needs.guard.outputs.send == 'true'
     runs-on: ubuntu-latest
 
     steps:
@@ -42,7 +80,3 @@ jobs:
         git add history.json
         git commit -m "Update history.json [skip ci]" || echo "No changes to commit"
         git push
-
-
-
-
