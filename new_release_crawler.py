@@ -84,7 +84,8 @@ class JsonStorage:
         stored_item_data = self.seen_items[item_id]
         stored_date = stored_item_data.get('date', '')
         stored_title = stored_item_data.get('title', '')
-        if stored_date != current_date_str or stored_title != current_title_str:
+        # Ignore trailing periods: FSC's "금일 등록된 게시글" marker used to leave one in stored titles
+        if stored_date != current_date_str or stored_title.rstrip('.') != current_title_str.rstrip('.'):
             return True
         return False
 
@@ -482,31 +483,36 @@ class FscScraper(BaseScraper):
     def __init__(self):
         super().__init__("금융위원회")
         self.url = "https://www.fsc.go.kr/no010101"
+        self.pages = 3
 
     def get_new_items(self) -> List[Dict[str, Any]]:
         items = []
         try:
-            response = self._make_request(self.url)
-            if response is None: return items
-            soup = BeautifulSoup(response.content, 'html.parser')
-            links = soup.find_all('a', href=True)
             seen_links = set()
-            for a in links:
-                href = a.get('href')
-                if not href or '/no010101/' not in href: continue
-                path_part = href.split('?')[0]
-                if not path_part.split('/')[-1].isdigit() or href in seen_links: continue
-                seen_links.add(href)
-                title = a.get_text(strip=True)
-                if not title: continue
-                full_link = href if href.startswith('http') else f"https://www.fsc.go.kr{href}"
-                date_str = ''
-                row_container = a.find_parent('tr')
-                if row_container:
-                    row_text = row_container.get_text(" ", strip=True)
-                    match = re.search(r'(\d{4}[-.]\d{2}[-.]\d{2})', row_text)
-                    if match: date_str = match.group(1).replace('.', '-')
-                items.append({'id': full_link, 'title': title, 'link': full_link, 'date': date_str})
+            for page in range(1, self.pages + 1):
+                response = self._make_request(self.url if page == 1 else f"{self.url}?curPage={page}")
+                if response is None: break
+                soup = BeautifulSoup(response.content, 'html.parser')
+                links = soup.find_all('a', href=True)
+                for a in links:
+                    href = a.get('href')
+                    if not href or '/no010101/' not in href: continue
+                    # Links on page 2+ carry curPage=N; rewrite to page 1's form so IDs match history.json
+                    href = re.sub(r'curPage=\d*', 'curPage=', href)
+                    path_part = href.split('?')[0]
+                    if not path_part.split('/')[-1].isdigit() or href in seen_links: continue
+                    seen_links.add(href)
+                    for marker in a.select('.newbbs-span'): marker.decompose()  # ". 금일 등록된 게시글" badge
+                    title = a.get_text(strip=True)
+                    if not title: continue
+                    full_link = href if href.startswith('http') else f"https://www.fsc.go.kr{href}"
+                    date_str = ''
+                    row_container = a.find_parent('tr')
+                    if row_container:
+                        row_text = row_container.get_text(" ", strip=True)
+                        match = re.search(r'(\d{4}[-.]\d{2}[-.]\d{2})', row_text)
+                        if match: date_str = match.group(1).replace('.', '-')
+                    items.append({'id': full_link, 'title': title, 'link': full_link, 'date': date_str})
         except Exception as e:
             print(f"Error scraping FSC: {e}")
         return items
@@ -515,29 +521,35 @@ class FssScraper(BaseScraper):
     def __init__(self):
         super().__init__("금융감독원")
         self.url = "https://www.fss.or.kr/fss/bbs/B0000188/list.do?menuNo=200218"
+        self.pages = 3
 
     def get_new_items(self) -> List[Dict[str, Any]]:
         items = []
         try:
-            response = self._make_request(self.url)
-            if response is None: return items
-            soup = BeautifulSoup(response.content, 'html.parser')
-            rows = soup.find_all('tr')
-            for row in rows:
-                link_tag = row.find('a', href=True)
-                if not link_tag or 'view.do' not in link_tag.get('href') or 'nttId=' not in link_tag.get('href'): continue
-                href = link_tag.get('href')
-                title = link_tag.get_text(strip=True)
-                full_link = href if href.startswith('http') else f"https://www.fss.or.kr{href}"
-                date_str = ''
-                cells = row.find_all('td')
-                for cell in cells:
-                    text = cell.get_text(strip=True)
-                    match = re.search(r'(\d{4}[-.]\d{2}[-.]\d{2})', text)
-                    if match:
-                        date_str = match.group(1).replace('.', '-')
-                        break
-                items.append({'id': full_link, 'title': title, 'link': full_link, 'date': date_str})
+            seen_links = set()
+            for page in range(1, self.pages + 1):
+                response = self._make_request(self.url if page == 1 else f"{self.url}&pageIndex={page}")
+                if response is None: break
+                soup = BeautifulSoup(response.content, 'html.parser')
+                rows = soup.find_all('tr')
+                for row in rows:
+                    link_tag = row.find('a', href=True)
+                    if not link_tag or 'view.do' not in link_tag.get('href') or 'nttId=' not in link_tag.get('href'): continue
+                    # Links on page 2+ carry pageIndex=N; rewrite to page 1's form so IDs match history.json
+                    href = re.sub(r'pageIndex=\d+', 'pageIndex=1', link_tag.get('href'))
+                    if href in seen_links: continue
+                    seen_links.add(href)
+                    title = link_tag.get_text(strip=True)
+                    full_link = href if href.startswith('http') else f"https://www.fss.or.kr{href}"
+                    date_str = ''
+                    cells = row.find_all('td')
+                    for cell in cells:
+                        text = cell.get_text(strip=True)
+                        match = re.search(r'(\d{4}[-.]\d{2}[-.]\d{2})', text)
+                        if match:
+                            date_str = match.group(1).replace('.', '-')
+                            break
+                    items.append({'id': full_link, 'title': title, 'link': full_link, 'date': date_str})
         except Exception as e:
             print(f"Error scraping FSS: {e}")
         return items
