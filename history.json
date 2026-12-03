@@ -6090,5 +6090,45 @@
   "https://www.fsb.org/2026/11/otc-derivatives-market-reforms-implementation-progress-in-2026/": {
     "date": "2026-11-30",
     "title": "OTC Derivatives Market Reforms: Implementation progress in 2026"
+  },
+  "https://www.bis.org/publications/202512-consultation-machine-readable-pillar-3-disclosure": {
+    "date": "2025-12-05",
+    "title": "Machine-readable Pillar 3 disclosure"
+  },
+  "https://www.bis.org/publications/framework-voluntary-disclosure-climate-related-financial-risks": {
+    "date": "2025-06-13",
+    "title": "A framework for the voluntary disclosure of climate-related financial risks"
+  },
+  "https://www.bis.org/publications/framework-the-voluntary-disclosure-climate-related-financial-risks": {
+    "date": "2025-06-13",
+    "title": "A framework for the  voluntary disclosure of climate-related financial  risks"
+  },
+  "https://www.bis.org/publications/202407-standards-disclosure-cryptoasset-exposures": {
+    "date": "2024-07-17",
+    "title": "Disclosure of cryptoasset exposures"
+  },
+  "https://www.bis.org/publications/202404-consultation-role-climate-scenario-analysis-strengthening-management-and-supervision-climate-related-financial-risks": {
+    "date": "2024-04-16",
+    "title": "The role of climate scenario analysis in strengthening the management and supervision of climate-related financial risks"
+  },
+  "https://www.bis.org/publications/effects-climate-change-related-risks-banks-literature-review": {
+    "date": "2023-12-06",
+    "title": "The effects of climate change-related risks on banks: a literature review"
+  },
+  "https://www.bis.org/publications/202311-consultation-disclosure-climate-related-financial-risks": {
+    "date": "2023-11-29",
+    "title": "Disclosure of climate-related financial risks"
+  },
+  "https://www.bis.org/publications/newsletter-implementation-principles-effective-management-and-supervision-climate-related-financial-risks": {
+    "date": "2023-11-21",
+    "title": "Newsletter on the implementation of the Principles for the effective management and supervision of climate-related financial risks"
+  },
+  "https://www.bis.org/publications/202311-standards-finalisation-various-technical-amendments": {
+    "date": "2023-11-08",
+    "title": "Finalisation of various technical amendments"
+  },
+  "https://www.bis.org/publications/202310-consultation-disclosure-cryptoasset-exposures": {
+    "date": "2023-10-17",
+    "title": "Disclosure of cryptoasset exposures"
   }
 }
