@@ -335,41 +335,28 @@ class FsbScraper(BaseScraper):
 class BcbsScraper(BaseScraper):
     def __init__(self):
         super().__init__("BCBS")
-        self.url = "https://www.bis.org/bcbs/publications.htm?m=75&topics=Climate-related+financial+risks&topics=Disclosure"
+        # Topic filters: 726 = Climate-related financial risks, 743 = Disclosure
+        self.url = "https://www.bis.org/committees/bcbs/publications?topics%5B%5D=726&topics%5B%5D=743"
 
     def get_new_items(self) -> List[Dict[str, Any]]:
         items = []
-        driver = get_driver()
-        if not driver: return items
         try:
-            driver.get(self.url)
-            WebDriverWait(driver, 20).until(EC.presence_of_element_located((By.TAG_NAME, "tr")))
-            time.sleep(3)
-            soup = BeautifulSoup(driver.page_source, 'html.parser')
-            rows = soup.find_all('tr')
-            for row in rows:
-                cells = row.find_all('td')
-                if not cells: continue
+            response = self._make_request(self.url)
+            if response is None: return items
+            soup = BeautifulSoup(response.content, 'html.parser')
+            for card in soup.select('a.card-link'):
+                href = card.get('href')
+                title_tag = card.select_one('.card-heading')
+                date_tag = card.select_one('.card-date')
+                if not href or '/publications/' not in href or not title_tag or not date_tag: continue
                 date_str = ''
-                if len(cells) > 0:
-                    text = cells[0].get_text(strip=True)
-                    try:
-                        parsed = datetime.datetime.strptime(text, "%d %b %Y")
-                        date_str = parsed.strftime("%Y-%m-%d")
-                    except: pass
-                a_tag = row.find('a')
-                if not a_tag: continue
-                href = a_tag.get('href')
-                if not href: continue
-                if '/publ/' in href or '/bcbs/' in href:
-                    title = a_tag.get_text(strip=True)
-                    if len(title) > 10:
-                        full_link = href if href.startswith('http') else f"https://www.bis.org{href}"
-                        items.append({'id': full_link, 'title': title, 'link': full_link, 'date': date_str})
+                try:
+                    date_str = datetime.datetime.strptime(date_tag.get_text(strip=True), "%d %b %Y").strftime("%Y-%m-%d")
+                except ValueError: pass
+                full_link = href if href.startswith('http') else f"https://www.bis.org{href}"
+                items.append({'id': full_link, 'title': title_tag.get_text(strip=True), 'link': full_link, 'date': date_str})
         except Exception as e:
             print(f"Error scraping BCBS: {e}")
-        finally:
-            driver.quit()
         return items
 
 class NgfsScraper(BaseScraper):
@@ -379,15 +366,19 @@ class NgfsScraper(BaseScraper):
 
     def get_new_items(self) -> List[Dict[str, Any]]:
         items = []
+        # The site answers 403 to non-browser clients on GitHub runners, so load it in Chrome
+        driver = get_driver()
+        if not driver: return items
         try:
-            response = self._make_request(self.url)
-            if response is None: return items
-            soup = BeautifulSoup(response.content, 'html.parser')
+            driver.get(self.url)
+            WebDriverWait(driver, 20).until(EC.presence_of_element_located((By.CSS_SELECTOR, "a[href*='/en/press-release/']")))
+            soup = BeautifulSoup(driver.page_source, 'html.parser')
             links = soup.find_all('a', href=True)
             seen_links = set()
             for a in links:
                 href = a.get('href')
-                text = a.get_text(strip=True)
+                # Cards wrap badges and the date inside the link; the title attribute holds the clean title
+                text = (a.get('title') or a.get_text(strip=True)).strip()
                 if not href or not text or "/en/press-release/" not in href or "?page=" in href: continue
                 if href in seen_links: continue
                 seen_links.add(href)
@@ -412,6 +403,8 @@ class NgfsScraper(BaseScraper):
                 items.append({'id': full_link, 'title': text, 'link': full_link, 'date': date_str})
         except Exception as e:
             print(f"Error scraping NGFS: {e}")
+        finally:
+            driver.quit()
         return items
 
 class PcafScraper(BaseScraper):
