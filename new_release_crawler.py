@@ -84,8 +84,10 @@ class JsonStorage:
         stored_item_data = self.seen_items[item_id]
         stored_date = stored_item_data.get('date', '')
         stored_title = stored_item_data.get('title', '')
+        # An empty stored date means it couldn't be read then (FSC before the <li> fix), so a date appearing isn't news
+        date_changed = stored_date != '' and stored_date != current_date_str
         # Ignore trailing periods: FSC's "금일 등록된 게시글" marker used to leave one in stored titles
-        if stored_date != current_date_str or stored_title.rstrip('.') != current_title_str.rstrip('.'):
+        if date_changed or stored_title.rstrip('.') != current_title_str.rstrip('.'):
             return True
         return False
 
@@ -500,10 +502,11 @@ class FscScraper(BaseScraper):
                     if not title: continue
                     full_link = href if href.startswith('http') else f"https://www.fsc.go.kr{href}"
                     date_str = ''
-                    row_container = a.find_parent('tr')
-                    if row_container:
-                        row_text = row_container.get_text(" ", strip=True)
-                        match = re.search(r'(\d{4}[-.]\d{2}[-.]\d{2})', row_text)
+                    # The list is <li> cards now (no <table>); the date sits in <div class="day">
+                    row_container = a.find_parent('li')
+                    day_tag = row_container.select_one('.day') if row_container else None
+                    if day_tag:
+                        match = re.search(r'(\d{4}[-.]\d{2}[-.]\d{2})', day_tag.get_text(strip=True))
                         if match: date_str = match.group(1).replace('.', '-')
                     items.append({'id': full_link, 'title': title, 'link': full_link, 'date': date_str})
         except Exception as e:
