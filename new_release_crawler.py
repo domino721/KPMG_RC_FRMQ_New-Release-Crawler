@@ -166,7 +166,7 @@ class EmailNotifier(ConsoleNotifier):
 
         if new_items:
             html_body_content += """
-            <div style="font-size: 18px; font-weight: bold; margin-bottom: 20px; color: #000;"> ESG 관련 주요기관 최신 보도자료:</div>
+            <div style="font-size: 18px; font-weight: bold; margin-bottom: 20px; color: #000;"> ESG, AI, 금융 관련 주요기관 최신 보도자료:</div>
             """
             grouped_new_items: Dict[str, List[Dict[str, Any]]] = {}
             for item in new_items:
